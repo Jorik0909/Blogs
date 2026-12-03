@@ -4,6 +4,7 @@ from django.contrib.auth.forms import UserCreationForm
 from django.views.generic import ListView, DetailView, CreateView, View, UpdateView, DeleteView
 from django.urls import reverse_lazy
 from django.contrib.auth import login
+from .models import *
 
 # Create your views here.
 
@@ -26,7 +27,7 @@ class RegisterView(CreateView):
         return redirect(reverse_lazy("blog:login"))
 
 class PostListView(ListView):
-    model = models.Post
+    model = Post
     context_object_name = "posts"
     template_name = "blog/post_list.html"
 
@@ -44,7 +45,7 @@ class PostListView(ListView):
 
 
 class PostDetailView(DetailView):
-    model = models.Post
+    model = Post
     context_object_name = "post"
     template_name = "blog/post_detail.html"
 
@@ -72,7 +73,7 @@ class PostDetailView(DetailView):
 
 
 class PostCreateView(LoginRequiredMixin, CreateView):
-    model = models.Post
+    model = Post
     template_name = "blog/post_create.html"
     form_class = PostForm
     success_url = reverse_lazy("blog:post-list")
@@ -82,19 +83,19 @@ class PostCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 class PostUpdateView(LoginRequiredMixin, UserIsOwnerMixin, UpdateView):
-    model = models.Post
+    model = Post
     form_class = PostForm
     template_name = "blog/post_update.html"
     success_url = reverse_lazy("blog:post-list")
 
 
 class PostDeleteView(LoginRequiredMixin, UserIsOwnerMixin, DeleteView):
-    model = models.Post
+    model = Post
     success_url = reverse_lazy("blog:post-list")
     template_name = "blog/post_delete_confirmation.html"
 
 class CommentUpdateView(LoginRequiredMixin, UpdateView):
-    model = models.Comment
+    model = Comment
     fields = ["content", "image"]
     template_name = "blog/edit_comment.html"
 
@@ -108,7 +109,7 @@ class CommentUpdateView(LoginRequiredMixin, UpdateView):
         return reverse_lazy("blog:post-detail", kwargs={"pk": self.object.post.pk})
 
 class CommentDeleteView(LoginRequiredMixin, DeleteView):
-    model = models.Comment
+    model = Comment
     template_name = "blog/delete_comment.html"
 
     def get_queryset(self):
@@ -121,31 +122,31 @@ class CommentDeleteView(LoginRequiredMixin, DeleteView):
 
 class CommentLikeToggle(LoginRequiredMixin, View):
     def post(self, request, *args, **kwargs):
-        comment = get_object_or_404(models.Comment, pk=self.kwargs.get("pk"))
-        like_qs = models.Like.objects.filter(comment=comment, user=request.user)
+        comment = get_object_or_404(Comment, pk=self.kwargs.get("pk"))
+        like_qs = Like.objects.filter(comment=comment, user=request.user)
         if like_qs.exists():
             like_qs.delete()
         else:
-            models.Like.objects.create(comment=comment, user=request.user)
+            Like.objects.create(comment=comment, user=request.user)
         return HttpResponseRedirect(comment.get_absolute_url())
 
 
 class ProfileDetailView(LoginRequiredMixin, DetailView):
-    model = models.Profile
+    model = Profile
     context_object_name = "profile"
     template_name = "blog/profile.html"
 
     def get_object(self):
-        profile, _ = models.Profile.objects.get_or_create(user=self.request.user)
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
         return profile
 
 
 class ProfileUpdateView(LoginRequiredMixin, UpdateView):
-    model = models.Profile
+    model = Profile
     form_class = ProfileForm
     template_name = "blog/profile_update.html"
     success_url = reverse_lazy("blog:profile")
 
     def get_object(self):
-        profile, _ = models.Profile.objects.get_or_create(user=self.request.user)
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
         return profile
