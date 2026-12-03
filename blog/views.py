@@ -106,3 +106,46 @@ class CommentUpdateView(LoginRequiredMixin, UpdateView):
 
     def get_success_url(self):
         return reverse_lazy("blog:post-detail", kwargs={"pk": self.object.post.pk})
+
+class CommentDeleteView(LoginRequiredMixin, DeleteView):
+    model = models.Comment
+    template_name = "blog/delete_comment.html"
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.filter(author=self.request.user)
+
+    def get_success_url(self):
+        return reverse_lazy("blog:post-detail", kwargs={"pk": self.object.post.pk})
+
+
+class CommentLikeToggle(LoginRequiredMixin, View):
+    def post(self, request, *args, **kwargs):
+        comment = get_object_or_404(models.Comment, pk=self.kwargs.get("pk"))
+        like_qs = models.Like.objects.filter(comment=comment, user=request.user)
+        if like_qs.exists():
+            like_qs.delete()
+        else:
+            models.Like.objects.create(comment=comment, user=request.user)
+        return HttpResponseRedirect(comment.get_absolute_url())
+
+
+class ProfileDetailView(LoginRequiredMixin, DetailView):
+    model = models.Profile
+    context_object_name = "profile"
+    template_name = "blog/profile.html"
+
+    def get_object(self):
+        profile, _ = models.Profile.objects.get_or_create(user=self.request.user)
+        return profile
+
+
+class ProfileUpdateView(LoginRequiredMixin, UpdateView):
+    model = models.Profile
+    form_class = ProfileForm
+    template_name = "blog/profile_update.html"
+    success_url = reverse_lazy("blog:profile")
+
+    def get_object(self):
+        profile, _ = models.Profile.objects.get_or_create(user=self.request.user)
+        return profile
